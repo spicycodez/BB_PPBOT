@@ -30,7 +30,7 @@ CMD*/
    ========================================================================== */
 
 var CONFIG = {
-  owner_id: 1234567890,
+  owner_id: 8719179609,
   quota: 2,
 
   welcome: "",
@@ -40,15 +40,15 @@ var CONFIG = {
 
   force_join: [
     {
-      chat_id: "@YourChannel",
-      title: "Your Channel",
-      url: "https://t.me/YourChannel"
+      chat_id: "-1006041788757",
+      title: "TEST",
+      url: "https://t.me/+Y-Fn--ZOoxdiNDZl"
     }
   ],
 
   sources: [
     {
-      chat_id: -1001234567890,
+      chat_id: -1006093897945,
       title: "Media Database",
       max: 1000
     }
