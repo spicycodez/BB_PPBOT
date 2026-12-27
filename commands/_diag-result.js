@@ -1,8 +1,15 @@
+/*CMD
+command: /diag-result
+help: Internal callback for one diagnostic copy
+need_reply: false
+CMD*/
+
 /* ==========================================================================
    Random Media Bot - command /diag-result
    --------------------------------------------------------------------------
    Receives the result of one diagnostic copy and asks /diag to test the
    next source or to print the report.
+   Internal command: users never type it, but it must exist.
    ========================================================================== */
 
 var d = null;
@@ -29,6 +36,6 @@ if (result) {
 
 d.index = d.index + 1;
 
-try { User.setProperty("rmb_diag", JSON.stringify(d), "json"); } catch (e) {}
+try { User.setProperty("rmb_diag", d, "json"); } catch (e) {}
 try { User.setProperty("rmb_act", "diag-next", "string"); } catch (e) {}
 Bot.runCommand("/diag");

@@ -1,3 +1,9 @@
+/*CMD
+command: /copy-fail
+help: Internal callback for a failed random media copy
+need_reply: false
+CMD*/
+
 /* ==========================================================================
    Random Media Bot - command /copy-fail
    --------------------------------------------------------------------------
@@ -5,6 +11,7 @@
    a deleted post, a service message or a post outside the range, so the
    pick is simply replaced by another random one. After a bounded number of
    failures the interface reports how many items were delivered.
+   Internal command: users never type it, but it must exist.
    ========================================================================== */
 
 var req = null;
@@ -15,7 +22,7 @@ if (typeof req === "string") {
 if (!req || !req.active) { return; }
 
 req.fails = (req.fails || 0) + 1;
-try { User.setProperty("rmb_req", JSON.stringify(req), "json"); } catch (e) {}
+try { User.setProperty("rmb_req", req, "json"); } catch (e) {}
 
 var limit = req.quota * 8 + 8;
 var next = (req.fails >= limit) ? "media-partial" : "media-retry";

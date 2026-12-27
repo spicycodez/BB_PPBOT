@@ -1,3 +1,9 @@
+/*CMD
+command: /diag
+help: Test every media source (owner only)
+need_reply: false
+CMD*/
+
 /* ==========================================================================
    Random Media Bot - command /diag  (owner only)
    --------------------------------------------------------------------------
@@ -73,7 +79,7 @@ lines.push("Copy test, one real message per source will appear in this chat:");
 try {
   User.setProperty(
     "rmb_diag",
-    JSON.stringify({ phase: "copy", index: 0, lines: lines, sources: sources }),
+    { phase: "copy", index: 0, lines: lines, sources: sources },
     "json"
   );
 } catch (e) {}
@@ -100,7 +106,7 @@ function diagNext() {
       return;
     }
     d.phase = "done";
-    try { User.setProperty("rmb_diag", JSON.stringify(d), "json"); } catch (e) {}
+    try { User.setProperty("rmb_diag", d, "json"); } catch (e) {}
   }
 
   if (d.phase === "done") {
@@ -110,6 +116,6 @@ function diagNext() {
       "then run /diag again."
     );
     Bot.sendMessage(d.lines.join("\n"));
-    try { User.setProperty("rmb_diag", "{}", "json"); } catch (e) {}
+    try { User.setProperty("rmb_diag", {}, "json"); } catch (e) {}
   }
 }

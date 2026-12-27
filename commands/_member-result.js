@@ -1,10 +1,15 @@
+/*CMD
+command: /member-result
+help: Internal callback for one force-join membership check
+need_reply: false
+CMD*/
+
 /* ==========================================================================
    Random Media Bot - command /member-result
    --------------------------------------------------------------------------
    Receives one Api.getChatMember result from the Force Join check and
    hands control back to /start, which checks the next channel or finishes.
-   Create this command with the exact name /member-result and paste this
-   code into its BJS field. It has no answer text and no keyboard.
+   Internal command: users never type it, but it must exist.
    ========================================================================== */
 
 var state = null;
@@ -28,7 +33,7 @@ if (!state.statuses) { state.statuses = []; }
 state.statuses.push(status);
 state.index = (state.index || 0) + 1;
 
-try { User.setProperty("rmb_check", JSON.stringify(state), "json"); } catch (e) {}
+try { User.setProperty("rmb_check", state, "json"); } catch (e) {}
 
 try { User.setProperty("rmb_act", "check-next", "string"); } catch (e) {}
 Bot.runCommand("/start");

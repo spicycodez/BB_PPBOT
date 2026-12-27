@@ -7,6 +7,10 @@ and receive random items as plain copies, without the source channel name.
 Built with BJS (Bots.Business JavaScript). No admin panel, no database,
 no indexing: every request reads live from the configured channels.
 
+This repository is in the official **Bots.Business bot repository format**
+(`bot.json` + `commands/`), so it can be imported straight into a
+Bots.Business bot with **Git Sync**.
+
 ---
 
 ## 1. What it does
@@ -40,30 +44,66 @@ You need:
 
 ---
 
-## 3. Install (about 10 minutes)
+## 3. Repository layout
 
-Open your bot in Bots.Business, go to **Commands**, tap **+** and create these
-seven commands. For every command leave the **Answer** field empty and paste
-the matching file into the **BJS** field.
+```
+bot.json              Bots.Business repository manifest
+commands/
+  _start.js           /start         welcome menu, force join, media delivery
+  _member-result.js   /member-result receives each membership answer
+  _copy-ok.js         /copy-ok       receives each successful media copy
+  _copy-fail.js       /copy-fail     replaces a random pick that failed
+  _setup.js           /setup         owner configuration (run once)
+  _diag.js            /diag          owner diagnostics
+  _diag-result.js     /diag-result   receives each diagnostic result
+```
+
+`/member-result`, `/copy-ok`, `/copy-fail` and `/diag-result` are internal:
+users never type them, but they must exist because the bot calls them
+through `on_result` and `on_error`.
+
+---
+
+## 4. Install on Bots.Business
+
+### Option A: Git Sync (recommended)
+
+1. Fork, clone or use this repository as it is. Make sure the repository
+   contains `bot.json` and the `commands/` folder at its root.
+2. Open your bot in the Bots.Business mobile app:
+   **Tools → Git Sync → Configure Git**.
+3. Enter the repository URL
+   (`https://github.com/spicycodez/BB_PPBOT`).
+   For a **private** repository, use **Copy key** to copy the bot's public
+   SSH key and add it to the repository as a deploy key first.
+4. Tap **Import from Git** and confirm.
+   **Git import replaces all commands** in the destination bot, so test
+   against a disposable bot first if this bot already has commands.
+5. Continue with section 5 (Configuration) below.
+
+### Option B: paste the commands manually
+
+Open your bot in Bots.Business, go to **Commands**, tap **+** and create
+these seven commands. For every command leave the **Answer** field empty and
+paste the matching file into the **BJS** field. The `/*CMD ... */` block at
+the top of each file is a comment; you can paste the file as it is.
 
 | # | Command name | Paste this file | Purpose |
 | --- | --- | --- | --- |
-| 1 | `/start` | `start.bjs` | Welcome menu, Force Join, About, Help, Get Videos |
-| 2 | `/member-result` | `member-result.bjs` | Receives each membership answer |
-| 3 | `/copy-ok` | `copy-ok.bjs` | Receives each successful media copy |
-| 4 | `/copy-fail` | `copy-fail.bjs` | Replaces a random pick that could not be copied |
-| 5 | `/setup` | `setup.bjs` | Owner configuration (run once) |
-| 6 | `/diag` | `diag.bjs` | Owner diagnostics |
-| 7 | `/diag-result` | `diag-result.bjs` | Receives each diagnostic result |
+| 1 | `/start` | `commands/_start.js` | Welcome menu, Force Join, About, Help, Get Videos |
+| 2 | `/member-result` | `commands/_member-result.js` | Receives each membership answer |
+| 3 | `/copy-ok` | `commands/_copy-ok.js` | Receives each successful media copy |
+| 4 | `/copy-fail` | `commands/_copy-fail.js` | Replaces a random pick that could not be copied |
+| 5 | `/setup` | `commands/_setup.js` | Owner configuration (run once) |
+| 6 | `/diag` | `commands/_diag.js` | Owner diagnostics |
+| 7 | `/diag-result` | `commands/_diag-result.js` | Receives each diagnostic result |
 
-Command names must match exactly, including the leading slash and the hyphens.
-`/member-result`, `/copy-ok`, `/copy-fail` and `/diag-result` are internal:
-users never type them, but they must exist because the bot calls them through
-`on_result` and `on_error`.
+Command names must match exactly, including the leading slash and the
+hyphens.
 
 Then:
 
-1. Open `/setup`, edit the `CONFIG` object at the top (see section 4).
+1. Open `/setup`, edit the `CONFIG` object at the top (see section 5).
 2. Save the command and send `/setup` in Telegram. The bot validates the
    values, stores them and confirms.
 3. Send `/diag`. The bot copies one real message from every source into your
@@ -72,9 +112,10 @@ Then:
 
 ---
 
-## 4. Configuration
+## 5. Configuration
 
-Everything lives in the `CONFIG` object at the top of the `/setup` command.
+Everything lives in the `CONFIG` object at the top of the `/setup` command
+(`commands/_setup.js`).
 Edit it and run `/setup` again; the new values replace the old ones.
 
 ```js
@@ -115,7 +156,7 @@ var CONFIG = {
 | `force_join[].url` | Join link. Required for private channels; optional for `@username` |
 | `sources` | Array of media channels. Add or remove entries at any time. |
 | `sources[].chat_id` | Channel ID. The bot must be an administrator there. |
-| `sources[].max` | Message ID of the newest post in that channel. See section 5. |
+| `sources[].max` | Message ID of the newest post in that channel. See section 6. |
 
 Notes:
 
@@ -128,7 +169,7 @@ Notes:
 
 ---
 
-## 5. How the media database works
+## 6. How the media database works
 
 Telegram's Bot API has no method that lists the messages of a channel, so the
 bot picks a random message ID inside a range you declare. That is why every
@@ -148,7 +189,7 @@ If the newest post was deleted, point `max` at an existing message ID, because
 
 ---
 
-## 6. How the flow works
+## 7. How the flow works
 
 ```
 /start
@@ -171,6 +212,8 @@ If the newest post was deleted, point `max` at an existing message ID, because
 - **Get Videos** re-checks membership, edits the message to
   "Searching for random media...", sends the copies, then edits the same
   message to "Done. Sent N random media items."
+- Media is delivered one item at a time; each landed copy triggers the next
+  pick until the configured quantity is reached.
 - A random pick that points at a deleted post or a text-only post is replaced
   automatically. Text-only posts are deleted from the chat so the user only
   sees media.
@@ -178,7 +221,7 @@ If the newest post was deleted, point `max` at an existing message ID, because
 
 ---
 
-## 7. Testing checklist
+## 8. Testing checklist
 
 1. `/setup` answers "Configuration saved."
 2. `/diag` reports `OK` for every source.
@@ -190,29 +233,31 @@ If the newest post was deleted, point `max` at an existing message ID, because
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
+| Git Sync import fails | The repository root must contain `bot.json` with `"bb_sync_version": "1.0"` and a `commands/` folder. For a private repository, add the bot's SSH key (Tools → Git Sync → Copy key) as a deploy key. Remember that import replaces all commands of the destination bot. |
 | `/diag` says `FAILED` for a source | The bot is not an administrator in that channel, or the channel ID is wrong. Add the bot as admin and run `/diag` again. |
 | `/diag` reports that the method is not available | This Bots.Business backend does not expose `copyMessage`. The media flow depends on it, because only a copy hides the original channel. Ask Bots.Business support to enable the method for your bot. |
 | `/diag` says `message to copy not found` | `max` points at a deleted post. Point it at an existing message ID. |
 | Verify always shows the Join buttons | The bot is not an administrator in a force-join channel, so `getChatMember` cannot read the member list. |
 | "The bot could not check your subscription" | At least one membership check returned an error. Check the channel IDs and the bot's admin rights. |
-| Nothing happens after `/start` | The command name must be exactly `/start`, the Answer field must be empty, and `/setup` must have been run at least once. |
+| Nothing happens after `/start` | The command must be named exactly `/start`, the Answer field must be empty, and `/setup` must have been run at least once. |
 | Media is missing captions | `copyMessage` keeps captions. If a caption disappears, the source post had none, or the text was longer than Telegram allows for that media type. |
 | Two menus appear instead of one | The interface message was deleted manually. Send `/start` again; the bot creates one message and edits it from then on. |
 
 ---
 
-## 9. Files
+## 10. Files
 
 | File | Command |
 | --- | --- |
-| `start.bjs` | `/start` |
-| `member-result.bjs` | `/member-result` |
-| `copy-ok.bjs` | `/copy-ok` |
-| `copy-fail.bjs` | `/copy-fail` |
-| `setup.bjs` | `/setup` |
-| `diag.bjs` | `/diag` |
-| `diag-result.bjs` | `/diag-result` |
+| `bot.json` | Bots.Business repository manifest |
+| `commands/_start.js` | `/start` |
+| `commands/_member-result.js` | `/member-result` |
+| `commands/_copy-ok.js` | `/copy-ok` |
+| `commands/_copy-fail.js` | `/copy-fail` |
+| `commands/_setup.js` | `/setup` |
+| `commands/_diag.js` | `/diag` |
+| `commands/_diag-result.js` | `/diag-result` |

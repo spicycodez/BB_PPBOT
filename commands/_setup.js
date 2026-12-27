@@ -1,3 +1,9 @@
+/*CMD
+command: /setup
+help: Save the bot configuration (owner only)
+need_reply: false
+CMD*/
+
 /* ==========================================================================
    Random Media Bot - command /setup  (owner only)
    --------------------------------------------------------------------------
@@ -126,7 +132,7 @@ if (errors.length) {
    -------------------------------------------------------------------------- */
 
 try {
-  Bot.setProperty("rmb_cfg", JSON.stringify(CONFIG), "json");
+  Bot.setProperty("rmb_cfg", CONFIG, "json");
 } catch (e) {
   Bot.sendMessage("Could not save the configuration: " + String(e).slice(0, 200));
   return;

@@ -1,3 +1,9 @@
+/*CMD
+command: /start
+help: Main menu, force-join check and random media delivery
+need_reply: false
+CMD*/
+
 /* ==========================================================================
    Random Media Bot - command /start
    --------------------------------------------------------------------------
@@ -51,7 +57,7 @@ var DEFAULT_FORCE_JOIN =
    -------------------------------------------------------------------------- */
 
 function setProp(name, value) {
-  try { User.setProperty(name, JSON.stringify(value), "json"); } catch (e) {}
+  try { User.setProperty(name, value, "json"); } catch (e) {}
 }
 
 function getProp(name) {
@@ -204,15 +210,18 @@ if (act === "" && params !== undefined && params !== null && String(params).trim
 }
 if (act === "") { act = "start"; }
 
+/* Only a real button press (a callback query) counts as a click on the
+   interface message. A plain /start text message must not be treated as
+   one, so the message the user typed is never remembered as the screen. */
 var clickedId = null;
 try {
-  if (request && request.message && request.message.message_id) {
+  if (request && request.id && request.message && request.message.message_id) {
     clickedId = request.message.message_id;
   }
 } catch (e) { clickedId = null; }
 
 try {
-  if (request && request.id) {
+  if (request && request.id && request.data) {
     Api.answerCallbackQuery({ callback_query_id: request.id });
   }
 } catch (e) {}
@@ -454,7 +463,8 @@ function startMedia() {
     editScreen(m.message_id, "Searching for random media...", null);
   }
 
-  for (var i = 0; i < quota; i++) { fireCopy(); }
+  /* One copy at a time: /copy-ok and /copy-fail trigger the next pick. */
+  fireCopy();
 }
 
 function pickSource() {
@@ -477,6 +487,14 @@ function pickSource() {
 }
 
 function fireCopy() {
+  var req = getProp("rmb_req");
+  if (!req || !req.active) { return; }
+  if (req.ok >= req.quota) {
+    try { User.setProperty("rmb_act", "media-done", "string"); } catch (e) {}
+    Bot.runCommand("/start");
+    return;
+  }
+
   var source = pickSource();
   if (!source) {
     try { User.setProperty("rmb_act", "media-partial", "string"); } catch (e) {}

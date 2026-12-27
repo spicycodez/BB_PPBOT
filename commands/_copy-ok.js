@@ -1,11 +1,19 @@
+/*CMD
+command: /copy-ok
+help: Internal callback for a successful random media copy
+need_reply: false
+CMD*/
+
 /* ==========================================================================
    Random Media Bot - command /copy-ok
    --------------------------------------------------------------------------
    Receives the result of one Api.copyMessage call.
-   - A media message counts as delivered.
+   - A media message counts as delivered; while fewer than the requested
+     quantity are delivered, /start fires the next random pick.
    - A text-only post is deleted and replaced by another random pick.
    When the requested quantity is reached, /start shows the completion
    message on the same interface message.
+   Internal command: users never type it, but it must exist.
    ========================================================================== */
 
 var req = null;
@@ -33,13 +41,6 @@ try {
   );
 } catch (e) { hasMedia = false; }
 
-function finishCopy() {
-  var limit = req.quota * 8 + 8;
-  var next = (req.fails || 0) >= limit ? "media-partial" : "media-retry";
-  try { User.setProperty("rmb_act", next, "string"); } catch (e) {}
-  Bot.runCommand("/start");
-}
-
 if (!hasMedia) {
   /* Text-only post: remove it from the chat and draw another one. */
   try {
@@ -52,15 +53,21 @@ if (!hasMedia) {
   } catch (e) {}
 
   req.fails = (req.fails || 0) + 1;
-  try { User.setProperty("rmb_req", JSON.stringify(req), "json"); } catch (e) {}
-  finishCopy();
+  try { User.setProperty("rmb_req", req, "json"); } catch (e) {}
+
+  var failLimit = req.quota * 8 + 8;
+  var failNext = (req.fails >= failLimit) ? "media-partial" : "media-retry";
+  try { User.setProperty("rmb_act", failNext, "string"); } catch (e) {}
+  Bot.runCommand("/start");
   return;
 }
 
 req.ok = (req.ok || 0) + 1;
-try { User.setProperty("rmb_req", JSON.stringify(req), "json"); } catch (e) {}
+try { User.setProperty("rmb_req", req, "json"); } catch (e) {}
 
 if (req.ok >= req.quota) {
   try { User.setProperty("rmb_act", "media-done", "string"); } catch (e) {}
-  Bot.runCommand("/start");
+} else {
+  try { User.setProperty("rmb_act", "media-retry", "string"); } catch (e) {}
 }
+Bot.runCommand("/start");
