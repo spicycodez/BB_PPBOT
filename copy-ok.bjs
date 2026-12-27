@@ -1,0 +1,66 @@
+/* ==========================================================================
+   Random Media Bot - command /copy-ok
+   --------------------------------------------------------------------------
+   Receives the result of one Api.copyMessage call.
+   - A media message counts as delivered.
+   - A text-only post is deleted and replaced by another random pick.
+   When the requested quantity is reached, /start shows the completion
+   message on the same interface message.
+   ========================================================================== */
+
+var req = null;
+try { req = User.getProperty("rmb_req"); } catch (e) { req = null; }
+if (typeof req === "string") {
+  try { req = JSON.parse(req); } catch (e2) { req = null; }
+}
+if (!req || !req.active) { return; }
+
+var result = (options && options.result) || null;
+
+/* Does the copied message carry media? */
+var hasMedia = false;
+try {
+  hasMedia = !!(
+    result &&
+    (result.photo ||
+      result.video ||
+      result.animation ||
+      result.audio ||
+      result.voice ||
+      result.video_note ||
+      result.document ||
+      result.sticker)
+  );
+} catch (e) { hasMedia = false; }
+
+function finishCopy() {
+  var limit = req.quota * 8 + 8;
+  var next = (req.fails || 0) >= limit ? "media-partial" : "media-retry";
+  try { User.setProperty("rmb_act", next, "string"); } catch (e) {}
+  Bot.runCommand("/start");
+}
+
+if (!hasMedia) {
+  /* Text-only post: remove it from the chat and draw another one. */
+  try {
+    if (result && result.message_id && result.chat && result.chat.id) {
+      Api.deleteMessage({
+        chat_id: result.chat.id,
+        message_id: result.message_id
+      });
+    }
+  } catch (e) {}
+
+  req.fails = (req.fails || 0) + 1;
+  try { User.setProperty("rmb_req", JSON.stringify(req), "json"); } catch (e) {}
+  finishCopy();
+  return;
+}
+
+req.ok = (req.ok || 0) + 1;
+try { User.setProperty("rmb_req", JSON.stringify(req), "json"); } catch (e) {}
+
+if (req.ok >= req.quota) {
+  try { User.setProperty("rmb_act", "media-done", "string"); } catch (e) {}
+  Bot.runCommand("/start");
+}
