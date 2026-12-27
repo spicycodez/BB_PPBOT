@@ -1,5 +1,6 @@
 {
   "bb_sync_version": "1.0",
   "name": "Random Media Bot",
-  "csv_url": null
+  "csv_url": null,
+  "git_remote": "git@github.com:spicycodez/BB_PPBOT.git"
 }
