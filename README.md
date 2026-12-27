@@ -95,7 +95,7 @@ the top of each file is a comment; you can paste the file as it is.
 | 3 | `/copy-ok` | `commands/_copy-ok.js` | Receives each successful media copy |
 | 4 | `/copy-fail` | `commands/_copy-fail.js` | Replaces a random pick that could not be copied |
 | 5 | `/setup` | `commands/_setup.js` | Owner configuration (run once) |
-| 6 | `/diag` | `commands/_diag.js` | Owner diagnostics |
+| 6 | `/diag` | `commands/_diag.js` | Owner diagnostics (sources + force-join channels) |
 | 7 | `/diag-result` | `commands/_diag-result.js` | Receives each diagnostic result |
 
 Command names must match exactly, including the leading slash and the
@@ -224,7 +224,7 @@ If the newest post was deleted, point `max` at an existing message ID, because
 ## 8. Testing checklist
 
 1. `/setup` answers "Configuration saved."
-2. `/diag` reports `OK` for every source.
+2. `/diag` reports `OK` for every source and every force-join channel.
 3. `/start` shows either the Join buttons or the welcome menu.
 4. After joining every channel, **Verify** turns the same message into the menu.
 5. **Get Videos** sends exactly `quota` media items and finishes with
@@ -242,7 +242,8 @@ If the newest post was deleted, point `max` at an existing message ID, because
 | `/diag` reports that the method is not available | This Bots.Business backend does not expose `copyMessage`. The media flow depends on it, because only a copy hides the original channel. Ask Bots.Business support to enable the method for your bot. |
 | `/diag` says `message to copy not found` | `max` points at a deleted post. Point it at an existing message ID. |
 | Verify always shows the Join buttons | The bot is not an administrator in a force-join channel, so `getChatMember` cannot read the member list. |
-| "The bot could not check your subscription" | At least one membership check returned an error. Check the channel IDs and the bot's admin rights. |
+| After joining and tapping Verify, the bot says "could not check your subscription" | The membership check (`getChatMember`) returned an error for at least one force-join channel. Joining as a user is not enough: **the bot itself must be an administrator** in every force-join channel, otherwise it cannot read the member list. Run `/diag`; its force-join test names the failing channel and the exact Telegram error. |
+| `/diag` says `FAILED` for a force-join channel | Add the bot as **administrator** in that channel and run `/diag` again. Also check the `chat_id`: `@username` for public channels, `-100xxxxxxxxxx` for private ones. |
 | Nothing happens after `/start` | The command must be named exactly `/start`, the Answer field must be empty, and `/setup` must have been run at least once. |
 | Media is missing captions | `copyMessage` keeps captions. If a caption disappears, the source post had none, or the text was longer than Telegram allows for that media type. |
 | Two menus appear instead of one | The interface message was deleted manually. Send `/start` again; the bot creates one message and edits it from then on. |

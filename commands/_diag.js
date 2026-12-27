@@ -1,15 +1,18 @@
 /*CMD
 command: /diag
-help: Test every media source (owner only)
+help: Test every media source and force-join channel (owner only)
 need_reply: false
 CMD*/
 
 /* ==========================================================================
    Random Media Bot - command /diag  (owner only)
    --------------------------------------------------------------------------
-   Prints the saved configuration and then copies one real message from
-   every media source, one after another, so every source is tested.
+   Prints the saved configuration, then:
+   1. copies one real message from every media source, and
+   2. checks membership access on every force-join channel.
    A source that fails usually means the bot is not an administrator there.
+   A force-join channel that fails means the bot cannot read its member
+   list, which breaks the Verify check.
    ========================================================================== */
 
 function diagCfg() {
@@ -74,17 +77,19 @@ lines.push("Media per request: " + cfg.quota);
 lines.push("Force-join channels: " + forceJoin.length);
 lines.push("Media sources: " + sources.length);
 lines.push("");
-lines.push("Copy test, one real message per source will appear in this chat:");
+if (sources.length) {
+  lines.push("Copy test, one real message per source will appear in this chat:");
+}
 
 try {
   User.setProperty(
     "rmb_diag",
-    { phase: "copy", index: 0, lines: lines, sources: sources },
+    { phase: "copy", index: 0, lines: lines, sources: sources, fj: forceJoin },
     "json"
   );
 } catch (e) {}
 
-Bot.sendMessage("Testing " + sources.length + " source(s)...");
+Bot.sendMessage("Running " + (sources.length + forceJoin.length) + " test(s)...");
 diagNext();
 
 function diagNext() {
@@ -105,6 +110,30 @@ function diagNext() {
       });
       return;
     }
+    /* Copy phase finished: continue with the force-join channels, if any. */
+    if (d.fj && d.fj.length) {
+      d.lines.push("");
+      d.lines.push("Force-join check test:");
+      d.phase = "member";
+      d.index = 0;
+      try { User.setProperty("rmb_diag", d, "json"); } catch (e) {}
+    } else {
+      d.phase = "done";
+      try { User.setProperty("rmb_diag", d, "json"); } catch (e) {}
+    }
+  }
+
+  if (d.phase === "member") {
+    if (d.index < d.fj.length) {
+      var fjItem = d.fj[d.index] || {};
+      Api.getChatMember({
+        chat_id: fjItem.chat_id,
+        user_id: user.telegramid,
+        on_result: "/diag-result",
+        on_error: "/diag-result"
+      });
+      return;
+    }
     d.phase = "done";
     try { User.setProperty("rmb_diag", d, "json"); } catch (e) {}
   }
@@ -112,7 +141,7 @@ function diagNext() {
   if (d.phase === "done") {
     d.lines.push("");
     d.lines.push(
-      "If a source failed: open that channel, add the bot as administrator, " +
+      "If a test failed: open that channel, add the bot as administrator, " +
       "then run /diag again."
     );
     Bot.sendMessage(d.lines.join("\n"));
